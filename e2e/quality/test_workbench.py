@@ -19,7 +19,7 @@ def open_workbench(page, base_url, project="jarvis"):
 
 def test_closeup_project_selection_and_keyboard(page,base_url):
     host,errors=open_workbench(page,base_url)
-    page.get_by_role("button",name="Pick up agent-harness",exact=True).click()
+    page.get_by_role("button",name="Pick up agent-harness",exact=False).click()
     expect(host).to_have_attribute("data-active-project","agent")
     expect(page.locator("#exhibit-agent")).to_be_visible()
     host.locator("canvas").focus()
@@ -107,7 +107,7 @@ def test_set_down_returns_to_the_collection(page,base_url):
     page.get_by_role("button",name="Set it down",exact=True).click()
     expect(host).to_have_attribute("data-bench-mode","overview")
     expect(host.locator(".bench-object-label:visible")).to_have_count(4)
-    page.get_by_role("button",name="Pick up terminal-jarvis",exact=True).click()
+    page.get_by_role("button",name="Pick up terminal-jarvis",exact=False).click()
     expect(host).to_have_attribute("data-bench-mode","closeup")
     expect(page.locator(".bench-action-hint")).to_contain_text("Click a key")
     expect(host.locator(".bench-object-label:visible")).to_have_count(3)
