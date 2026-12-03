@@ -122,55 +122,9 @@ the situation calls for them:
   dependents: committed screenshots ship with the suite that regenerates
   them; the ledger ships with the gate runner that reads it.
 
-## GitNexus — Code Intelligence
+## Change Impact and Pre-commit Review
 
-This project is indexed by GitNexus as **my-life-as-a-dev**. Use the GitNexus tools to understand code, assess impact, and navigate safely.
-
-> Index stale? Run `make gn-analyze` from the project root. First install with `make gn-setup`. This repo pins GitNexus and patched transitive dependencies in `scripts/gitnexus/`; use that installation rather than a global or ad-hoc npx version. CLI tools are available through `node scripts/gitnexus/node_modules/gitnexus/dist/cli/index.js <command>` when MCP is unavailable.
-
-### Quick Commands
-
-```bash
-make gn-setup      # Install the locked toolchain and audit its dependencies
-make gn-analyze    # Re-index the codebase
-make gn-status     # Check index freshness
-make gn-clean      # Delete the index
-```
-
-### Always Do
-
-- **MUST run impact analysis before editing any symbol.** Before modifying a function, class, or method, run `impact({target: "symbolName", direction: "upstream"})` and report the blast radius (direct callers, affected processes, risk level) to the user.
-- **MUST run `detect_changes()` before committing** to verify your changes only affect expected symbols and execution flows. For regression review, compare against the default branch: `detect_changes({scope: "compare", base_ref: "main"})`.
-- **MUST warn the user** if impact analysis returns HIGH or CRITICAL risk before proceeding with edits.
-- When exploring unfamiliar code, use `query({search_query: "concept"})` to find execution flows instead of grepping. It returns process-grouped results ranked by relevance.
-- When you need full context on a specific symbol — callers, callees, which execution flows it participates in — use `context({name: "symbolName"})`.
-- For security review, `explain({target: "fileOrSymbol"})` lists taint findings (source→sink flows; needs `analyze --pdg`).
-
-### Never Do
-
-- NEVER edit a function, class, or method without first running `impact` on it.
-- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis.
-- NEVER rename symbols with find-and-replace — use `rename` which understands the call graph.
-- NEVER commit changes without running `detect_changes()` to check affected scope.
-
-### Resources
-
-| Resource | Use for |
-|----------|---------|
-| `gitnexus://repo/my-life-as-a-dev/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/my-life-as-a-dev/clusters` | All functional areas |
-| `gitnexus://repo/my-life-as-a-dev/processes` | All execution flows |
-| `gitnexus://repo/my-life-as-a-dev/process/{name}` | Step-by-step execution trace |
-
-### Skill References
-
-| Task | Read this skill file |
-|------|---------------------|
-| Understand architecture / "How does X work?" | `.agents/skills/gitnexus/gitnexus-exploring/SKILL.md` |
-| Blast radius / "What breaks if I change X?" | `.agents/skills/gitnexus/gitnexus-impact-analysis/SKILL.md` |
-| Trace bugs / "Why is X failing?" | `.agents/skills/gitnexus/gitnexus-debugging/SKILL.md` |
-| Rename / extract / split / refactor | `.agents/skills/gitnexus/gitnexus-refactoring/SKILL.md` |
-| Tools, resources, schema reference | `.agents/skills/gitnexus/gitnexus-guide/SKILL.md` |
-| Index, status, clean, wiki CLI commands | `.agents/skills/gitnexus/gitnexus-cli/SKILL.md` |
-
-<!-- gitnexus:end -->
+- Before editing a function, class, or method, identify its direct callers and affected execution paths using code search and available code intelligence. Share high-risk impact findings with the user before proceeding.
+- Before committing, review the changed files and affected behavior against the intended scope, and run the relevant checks. Report any unverified areas.
+- Do not perform blind text replacements for symbol renames; use a refactoring tool that understands the code relationships when available.
+- For security review, trace untrusted inputs through to sensitive operations and report the source, sink, and path.

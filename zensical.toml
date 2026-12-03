@@ -21,6 +21,10 @@ site_url = "https://ba-calderonmorales.github.io/my-life-as-a-dev/"
 copyright = "Copyright &copy; 2024-2026 Brandon A. Calderon Morales"
 repo_url = "https://github.com/BA-CalderonMorales/my-life-as-a-dev"
 repo_name = "BA-CalderonMorales/my-life-as-a-dev"
+watch = [
+    "docs/**",
+    "scripts/python",
+]
 edit_uri = "edit/main/docs/"
 extra_css = [
     "assets/css/fonts.css",
@@ -129,9 +133,3 @@ href = "mailto:{email}"
 
 [project.plugins.git-revision-date-localized]
 timezone = "America/North_Dakota/Center"
-
-[project.watch]
-paths = [
-    "docs/**",
-    "scripts/python",
-]
