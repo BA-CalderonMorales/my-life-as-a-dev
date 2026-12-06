@@ -173,7 +173,10 @@ export class Workbench {
       button.type = "button";
       button.className = "bench-object-label";
       button.dataset.benchProject = place.id;
-      button.setAttribute("aria-label", `Pick up ${place.project}`);
+      button.setAttribute(
+        "aria-label",
+        `${place.number} / ${place.name}: Pick up ${place.project}`,
+      );
       button.textContent = `${place.number} / ${place.name}`;
       button.addEventListener("click", () => this.choose(place.id), {
         signal: this.abort.signal,

@@ -72,6 +72,8 @@
   if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", discoverNotebookWorld);
   else discoverNotebookWorld();
+  window.addEventListener("pagehide", releaseNotebookWorld);
+  window.addEventListener("pageshow", discoverNotebookWorld);
   if (typeof document$ !== "undefined")
     document$.subscribe(discoverNotebookWorld);
 })();

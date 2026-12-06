@@ -7,7 +7,7 @@ name = "my-life-as-a-dev"
 version = "1.0.0"
 description = "Brandon's documentation site with custom MkDocs plugins"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [
     {name = "Brandon A. Calderon Morales", email = "b.dev.c.m@gmail.com"}
