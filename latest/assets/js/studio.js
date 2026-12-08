@@ -316,6 +316,7 @@
         markPoints = 0;
         const [x, y] = studioSketchPoint(event);
         mark = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        mark.dataset.ink = currentInk;
         mark.setAttribute("d", `M${x.toFixed(1)} ${y.toFixed(1)}`);
         pad.appendChild(mark);
         markStatus.textContent =
@@ -349,6 +350,7 @@
           "http://www.w3.org/2000/svg",
           "path",
         );
+        star.dataset.ink = currentInk;
         star.setAttribute(
           "d",
           Array.from({ length: 10 }, (_, index) => {

@@ -618,6 +618,12 @@ body:has(.studio-home) .md-footer-meta {
   stroke: none;
   font-family: inherit;
 }
+.studio-sketchpad path[data-ink="pine"] { stroke: #2d6a4f; }
+.studio-sketchpad path[data-ink="clay"] { stroke: #c94a2c; }
+.studio-sketchpad path[data-ink="blue"] { stroke: #2364aa; }
+[data-md-color-scheme="slate"] .studio-sketchpad path[data-ink="pine"] { stroke: #74c69d; }
+[data-md-color-scheme="slate"] .studio-sketchpad path[data-ink="clay"] { stroke: #f08b73; }
+[data-md-color-scheme="slate"] .studio-sketchpad path[data-ink="blue"] { stroke: #7fb3e6; }
 .studio-home .studio-mark-status {
   font: 9px/1.7 monospace;
   margin-top: 10px;
