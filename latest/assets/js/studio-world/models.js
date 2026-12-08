@@ -81,8 +81,8 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
   // Each leaf has its own inner margin. The gap exposes the binding below.
   const pageWidth = 15.1;
   const pageGap = 0.22;
-  box(31, 0.28, 21, materials.material("#647965"), group, 0, -0.38, 0);
-  box(0.24, 0.06, 20.5, dark, group, 0, -0.05, 0);
+  const coverBoard = box(31, 0.28, 21, materials.material("#29343b"), group, 0, -0.38, 0);
+  const coverSpine = box(0.24, 0.06, 20.5, materials.material("#1b2328"), group, 0, -0.05, 0);
   for (const side of [-1, 1]) {
     const centerX = (side * (pageWidth + pageGap)) / 2;
     for (let layer = 0; layer < 5; layer++) {
@@ -281,8 +281,8 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     materials.owned.add(hit.material);
     hit.userData.project = place.id;
     pickables.push(hit);
-    const label = materials.label(place.project, place.color, 0.42);
-    label.position.set(0, 0.2, 2.1);
+    const label = materials.label(place.project, "#182026", 0.6);
+    label.position.set(0, 0.2, 3.08);
     root.add(label);
     stations.set(place.id, root);
     return root;
@@ -395,9 +395,9 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
   gear(0.55, 8, brass, agent, 0.65, 0.6, 0.65);
   const sign = box(2.2, 0.85, 0.15, paper, agent, 0, 1.9, -1.05);
   sign.rotation.x = -0.15;
-  const agentText = materials.label("HUMAN IN THE LOOP", "#6e5b40", 0.27);
-  agentText.rotation.x = 0;
-  agentText.position.set(0, 1.95, -0.96);
+  const agentText = materials.label("HUMAN IN THE LOOP", "#182026", 0.28);
+  agentText.rotation.x = -0.15;
+  agentText.position.set(0, 1.94, -0.95);
   agent.add(agentText);
   cylinder(0.035, 0.035, 1.3, brass, agent, -0.95, 1.1, -1);
   cylinder(0.035, 0.035, 1.3, brass, agent, 0.95, 1.1, -1);
@@ -419,7 +419,7 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     bar.userData.value = value;
     skyline.push(bar);
   });
-  const grid = materials.label("COMPARE / SWAP / REPEAT", "#6b7659", 0.3);
+  const grid = materials.label("COMPARE / SWAP / REPEAT", "#182026", 0.38);
   grid.position.set(0, 0.22, 1.3);
   algorithm.add(grid);
 
@@ -511,7 +511,7 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     0,
   );
   landingRing.rotation.x = Math.PI / 2;
-  const homeMark = materials.label("HOME", "#42634d", 0.26);
+  const homeMark = materials.label("HOME", "#182026", 0.4);
   homeMark.position.set(0, 0.12, 0.7);
   launchpad.add(homeMark);
   line(
@@ -615,15 +615,19 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     );
     routes.set(place.id, route);
   }
-  const homeLabel = materials.label("A FEW THINGS I'VE MADE", "#8b8066", 0.45);
-  homeLabel.position.set(0, 0.18, 8.5);
+  const homeLabel = materials.label("A FEW THINGS I'VE MADE", "#182026", 0.6, {
+    pill: "#f1ebd9",
+  });
+  homeLabel.position.set(0, 0.22, 8.7);
   group.add(homeLabel);
-  const compass = materials.label("N  ↑", "#8b8066", 0.42);
+  const compass = materials.label("N  ↑", "#182026", 0.48);
   compass.position.set(12, 0.18, -8);
   group.add(compass);
   return {
     group,
     ground,
+    coverBoard,
+    coverSpine,
     pickables,
     stations,
     assetsReady,

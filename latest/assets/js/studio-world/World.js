@@ -247,6 +247,20 @@ export class NotebookWorld {
     section
       .querySelector("[data-world-immersive]")
       .addEventListener("click", () => this.toggleImmersive(), options);
+    section
+      .querySelector("[data-world-theme]")
+      ?.addEventListener(
+        "click",
+        () => {
+          const dark = document.body.dataset.mdColorScheme === "slate";
+          const target = document.getElementById(
+            dark ? "__palette_0" : "__palette_1",
+          );
+          if (target) target.click();
+          else document.body.dataset.mdColorScheme = dark ? "default" : "slate";
+        },
+        options,
+      );
     section.addEventListener(
       "keydown",
       (event) => {
@@ -338,9 +352,23 @@ export class NotebookWorld {
     );
     window.addEventListener(
       "studio:enter-immersive",
-      () => {
+      (event) => {
+        const focus = event.detail?.focus !== false;
         if (!section.classList.contains("paper-world-immersive"))
-          this.toggleImmersive(true);
+          this.toggleImmersive(true, { focus });
+        else if (focus) {
+          section.setAttribute("role", "dialog");
+          section.setAttribute("aria-modal", "true");
+          this.renderer.domElement.focus({ preventScroll: true });
+        }
+      },
+      options,
+    );
+    window.addEventListener(
+      "studio:exit-immersive",
+      () => {
+        if (section.classList.contains("paper-world-immersive"))
+          this.toggleImmersive(false, { focus: false });
       },
       options,
     );
@@ -437,25 +465,32 @@ export class NotebookWorld {
     this.status("Back at home base. Pick a place whenever you’re ready.");
     this.requestRender();
   }
-  toggleImmersive(force) {
+  toggleImmersive(force, { focus = true } = {}) {
     const section = this.host.closest(".paper-world");
     const open = force ?? !section.classList.contains("paper-world-immersive");
     if (open) this.pageScroll = { left: scrollX, top: scrollY };
     section.classList.toggle("paper-world-immersive", open);
     document.body.classList.toggle("paper-world-is-open", open);
     const button = section.querySelector("[data-world-immersive]");
-    button.textContent = open ? "Back to the page ↙" : "Step inside ↗";
+    const label = open ? "Back to the page" : "Step inside";
+    button.setAttribute("aria-label", label);
+    button.title = label;
     if (open) {
-      section.setAttribute("role", "dialog");
-      section.setAttribute("aria-modal", "true");
-      this.renderer.domElement.focus({ preventScroll: true });
+      if (focus) {
+        section.setAttribute("role", "dialog");
+        section.setAttribute("aria-modal", "true");
+      }
+      this.resize();
+      this.prepareView();
+      this.requestRender();
+      if (focus) this.renderer.domElement.focus({ preventScroll: true });
     } else {
       section.removeAttribute("role");
       section.removeAttribute("aria-modal");
-      if (button.isConnected) button.focus({ preventScroll: true });
+      if (focus && button.isConnected) button.focus({ preventScroll: true });
       if (this.pageScroll) window.scrollTo({ ...this.pageScroll, behavior: "instant" });
+      this.resize();
     }
-    this.resize();
   }
   status(text) {
     this.host
@@ -467,6 +502,18 @@ export class NotebookWorld {
     this.renderer.setClearColor(dark ? "#101315" : "#ffffff", 0);
     this.sun.intensity = dark ? 2.1 : 3;
     this.renderer.toneMappingExposure = dark ? 0.95 : 1.18;
+    if (this.world?.coverBoard) {
+      this.world.coverBoard.material.color.set(dark ? "#c9c2b4" : "#29343b");
+      this.world.coverSpine.material.color.set(dark ? "#9e9688" : "#1b2328");
+    }
+    const themeButton = this.host
+      .closest(".paper-world")
+      ?.querySelector("[data-world-theme]");
+    if (themeButton) {
+      const label = dark ? "Switch to light mode" : "Switch to dark mode";
+      themeButton.setAttribute("aria-label", label);
+      themeButton.title = label;
+    }
     this.requestRender();
   }
   resize() {

@@ -1008,6 +1008,7 @@ body:has(.studio-home) .md-footer-meta {
 }
 .paper-world-topline {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 15px;
   font: 9px/1.7 monospace;
@@ -1015,6 +1016,48 @@ body:has(.studio-home) .md-footer-meta {
   color: var(--faded);
   padding: 0 28px;
 }
+.paper-world-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.paper-world-topline .world-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 6px 20px rgba(16, 19, 21, 0.12);
+  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+.paper-world-topline .world-icon-button:hover {
+  transform: translateY(-1px);
+  border-color: var(--studio-accent);
+}
+.paper-world-topline .world-icon-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.world-icon-collapse,
+.world-icon-sun,
+.paper-world:not(.paper-world-immersive) .world-theme-toggle {
+  display: none;
+}
+.paper-world-immersive .world-icon-expand { display: none; }
+.paper-world-immersive .world-icon-collapse { display: block; }
+[data-md-color-scheme="slate"] .world-icon-moon { display: none; }
+[data-md-color-scheme="slate"] .world-icon-sun { display: block; }
 .paper-world-viewport {
   height: 590px;
   position: relative;
@@ -1255,7 +1298,7 @@ body:has(.studio-home) .md-footer-meta {
 .paper-world-topline {
   align-items: center;
 }
-.paper-world-topline button {
+.paper-world-topline button:not(.world-icon-button) {
   background: var(--studio-accent);
   color: var(--paper);
   border: 0;
@@ -1272,6 +1315,7 @@ body:has(.studio-home) .md-footer-meta {
 html:has(body.paper-world-is-open),
 body.paper-world-is-open {
   overflow: hidden;
+  scrollbar-gutter: auto;
 }
 .paper-world.paper-world-immersive {
   position: fixed;
@@ -1335,7 +1379,7 @@ body.paper-world-is-open {
   .paper-world-topline > span:first-child {
     flex: 1 0 60%;
   }
-  .paper-world-topline button {
+  .paper-world-topline button:not(.world-icon-button) {
     padding: 6px 9px;
     min-height: 34px;
     font-size: 9px;
@@ -1395,7 +1439,7 @@ body.paper-world-is-open {
   }
   .paper-world-marker[data-place="home"] { grid-column: span 2; }
   .paper-world-marker > span:first-child { font-size: 10px; }
-  .paper-world-topline button { min-height: 44px; }
+  .paper-world-topline button:not(.world-icon-button) { min-height: 44px; }
   .paper-world-note,
   .paper-world-immersive .paper-world-note {
     position: relative;

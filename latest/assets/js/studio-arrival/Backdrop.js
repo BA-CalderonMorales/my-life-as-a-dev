@@ -429,7 +429,7 @@ export function mountArrivalBackdrop(dialog) {
     "pointerdown",
     (event) => {
       if (reduced.matches || event.button !== 0 || !event.isPrimary) return;
-      if (event.target.closest?.(".arrival-card")) return;
+      if (event.target.closest?.(".arrival-card, .arrival-theme-toggle")) return;
       event.preventDefault();
       sling = {
         id: event.pointerId,

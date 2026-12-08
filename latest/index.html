@@ -80,6 +80,7 @@
     
   
   
+    <style>html.studio-arrival-pending{overflow:hidden;scrollbar-gutter:stable}</style>
     <script>
       document.documentElement.classList.add('studio-loading');
       document.documentElement.dataset.studioProject = ['jarvis','agent','algorithm','notebook'].includes(location.hash.slice(9)) ? location.hash.slice(9) : 'jarvis';
@@ -343,6 +344,7 @@
 <button class="arrival-enter" type="button" disabled>Opening the notebook…</button>
 <button class="arrival-skip" type="button">Have a look while it loads</button>
 </div>
+<button class="arrival-theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="arrival-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><svg class="arrival-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
 </dialog>
 </div>
 <div class="studio-home" id="studio">
@@ -351,7 +353,7 @@
 <div class="studio-intro"><div class="studio-kicker">Brandon Calderon Morales / Omaha, Nebraska</div><h1 id="brandon-calderon-morales">Hey, I’m Brandon.<br><em>Make yourself at home.</em></h1></div>
 <div class="studio-world-introduction"><p>I build little tools, pull at stubborn problems, and share what I learn. This notebook is a place to have a look around.</p><p class="studio-credential">Director of AI at Western States Fire Protection.<br>Marine veteran. Dad. Still a student.</p></div>
 <div class="paper-world" aria-label="Explore the paper notebook">
-<div class="paper-world-topline"><span>FIELD NOTES / A WORLD IN THE MARGINS</span><span class="paper-world-progress">0 / 4 places found</span><button type="button" data-world-immersive>Step inside ↗</button></div>
+<div class="paper-world-topline"><span>FIELD NOTES / A WORLD IN THE MARGINS</span><span class="paper-world-progress">0 / 4 places found</span><div class="paper-world-actions"><button type="button" class="world-icon-button" data-world-immersive aria-label="Step inside" title="Step inside"><svg class="world-icon-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><svg class="world-icon-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></button><button type="button" class="world-icon-button world-theme-toggle" data-world-theme aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="world-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><svg class="world-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button></div></div>
 <div class="paper-world-viewport" aria-busy="false"><div class="paper-world-fallback"><picture class="scene-preview"><source media="(max-width:640px)" srcset="assets/images/studio/notebook-preview-mobile.webp"><source media="(max-width:1100px), (pointer:coarse)" srcset="assets/images/studio/notebook-preview-tablet.webp"><img src="assets/images/studio/notebook-preview-desktop.webp" width="1100" height="590" fetchpriority="high" alt="An open paper notebook with a tiny terminal, gears, a skyline, and a page to draw on."></picture></div><nav class="paper-world-places" aria-label="Notebook places"><button type="button" class="paper-world-marker" data-place="home" aria-pressed="true" disabled><span>00</span><span>Home base</span></button><button type="button" class="paper-world-marker" data-place="jarvis" aria-pressed="false" disabled><span>01</span><span>The tool shed</span></button><button type="button" class="paper-world-marker" data-place="agent" aria-pressed="false" disabled><span>02</span><span>Under the hood</span></button><button type="button" class="paper-world-marker" data-place="algorithm" aria-pressed="false" disabled><span>03</span><span>A little order</span></button><button type="button" class="paper-world-marker" data-place="notebook" aria-pressed="false" disabled><span>04</span><span>An open page</span></button></nav></div>
 <div class="paper-world-note" hidden><span class="paper-world-note-label"></span><h3></h3><p></p><div><button class="studio-button" type="button" data-world-sort hidden>Put the skyline in order</button><button class="studio-text-button" type="button" data-world-notes>Open the field notes ↓</button></div></div>
 <div class="paper-world-bottomline"><p class="paper-world-status" role="status">Pick a place to explore. The workbench below is always open, too.</p><button type="button" data-world-reset>Back to home base ↺</button></div>
@@ -459,7 +461,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="October 25, 2026 15:53:54 CDT">October 25, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 8, 2026 06:03:23 CST">December 8, 2026</span>
   </span>
 
     

@@ -38,6 +38,10 @@
 
 /* ---- The sheet: college rule, double margin line, punched holes ---- */
 
+html {
+    background-color: var(--paper);
+}
+
 body {
     background-color: var(--paper);
     background-image:
@@ -68,7 +72,11 @@ body {
 
 /* Smaller sheets have no punch or margin line; the rules stay. */
 @media (max-width: 55em) {
-    body {
+    html {
+    background-color: var(--paper);
+}
+
+body {
         background-image: repeating-linear-gradient(
             to bottom,
             transparent 0 33px,
