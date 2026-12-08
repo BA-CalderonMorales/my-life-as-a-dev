@@ -196,8 +196,12 @@ jobs:
             tests: e2e/quality/test_studio_arrival.py e2e/quality/test_studio_entry_motion.py e2e/quality/test_paper_flight.py
           - suite: notebook-and-studio
             tests: e2e/quality/test_notebook.py e2e/quality/test_notebook_experience.py e2e/quality/test_notebook_release.py e2e/quality/test_studio.py
-          - suite: scenes-and-workbench
-            tests: e2e/quality/test_paper_world.py e2e/quality/test_workbench.py e2e/quality/test_family_walk.py e2e/quality/test_responsive_scenes.py
+          - suite: family-walk
+            tests: e2e/quality/test_family_walk.py
+          - suite: responsive-scenes
+            tests: e2e/quality/test_responsive_scenes.py
+          - suite: world-and-workbench
+            tests: e2e/quality/test_paper_world.py e2e/quality/test_workbench.py
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -219,8 +223,24 @@ jobs:
       - name: Install dependencies
         run: uv pip install --system -r requirements.txt
 
+      - name: Get Playwright version
+        id: playwright-version
+        run: echo "version=$(python -c 'import importlib.metadata; print(importlib.metadata.version(\"playwright\"))')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
       - name: Install Playwright Chromium
-        run: playwright install --with-deps chromium
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            playwright install --with-deps chromium
+          else
+            playwright install-deps chromium
+          fi
 
       - name: Run ${{ matrix.suite }} tests
         run: python -m pytest ${{ matrix.tests }} -q
