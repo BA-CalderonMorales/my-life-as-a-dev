@@ -15,20 +15,20 @@
   .studio-home .studio-recommendation-grid blockquote { margin-bottom: 10px; }
 }
 body:has(.studio-home) {
-  --paper: #f8f5ed;
-  --ink: #293b32;
-  --faded: #60675c;
-  --studio-accent: #3f6552;
-  --studio-soft: #e7ece0;
-  --studio-clay: #995637;
+  --paper: #ffffff;
+  --ink: #101315;
+  --faded: #4b4e55;
+  --studio-accent: #343d41;
+  --studio-soft: #eef0f1;
+  --studio-clay: #b03e24;
 }
 body[data-md-color-scheme="slate"]:has(.studio-home) {
-  --paper: #1d2723;
-  --ink: #ede9dc;
-  --faded: #bdc4b7;
-  --studio-accent: #b4c9ac;
-  --studio-soft: #2d3930;
-  --studio-clay: #ecb38a;
+  --paper: #101315;
+  --ink: #cacccc;
+  --faded: #a5aeb4;
+  --studio-accent: #a8adb0;
+  --studio-soft: #343d41;
+  --studio-clay: #de6145;
 }
 body:has(.studio-home) .md-main__inner {
   margin-top: 0;
@@ -1071,6 +1071,10 @@ body:has(.studio-home) .md-footer-meta {
 .paper-world-marker[aria-pressed="true"] {
   background: var(--studio-soft);
   border-color: var(--studio-accent);
+}
+[data-md-color-scheme="slate"] .paper-world-marker:hover > span:first-child,
+[data-md-color-scheme="slate"] .paper-world-marker[aria-pressed="true"] > span:first-child {
+  color: #c9c2b4;
 }
 .paper-world-marker[aria-pressed="true"]::after {
   content: "✓";
