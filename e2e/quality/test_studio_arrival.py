@@ -17,7 +17,7 @@ def test_invitation_waits_for_both_scenes_and_enters_without_a_jump(browser, bas
     pending = []
     page.route("**/the-good-stuff-thumb.webp", lambda route: pending.append(route))
     page.goto(f"{base_url}/", wait_until="domcontentloaded")
-    dialog = page.get_by_role("dialog")
+    dialog = page.locator(".studio-arrival")
     expect(dialog).to_be_visible()
     expect(dialog).to_have_attribute("data-arrival-state", "loading")
     expect(dialog.locator(".arrival-enter")).to_be_disabled()
@@ -44,7 +44,10 @@ def test_invitation_waits_for_both_scenes_and_enters_without_a_jump(browser, bas
         page.screenshot(path=str(Path(directory) / f"welcome-{width}-{scheme}.png"))
     button.click()
     expect(dialog).not_to_be_visible()
-    expect(page.locator("#brandon-calderon-morales")).to_be_focused()
+    expect(page.locator(".paper-world")).to_have_attribute("aria-modal", "true")
+    expect(page.locator(".paper-world-viewport canvas")).to_be_focused()
+    page.locator("[data-world-immersive]").click()
+    expect(page.locator(".paper-world")).not_to_have_attribute("aria-modal", "true")
     assert page.evaluate("scrollY") == before
     assert page.evaluate("sessionStorage.getItem('studio-entered')") == "1"
     page.reload(wait_until="domcontentloaded")
@@ -58,7 +61,7 @@ def test_loading_can_be_skipped_with_pointer_or_keyboard(page, base_url, exit_me
     pending = []
     page.route("**/studio-world/World.js", lambda route: pending.append(route))
     page.goto(f"{base_url}/", wait_until="domcontentloaded")
-    dialog = page.get_by_role("dialog")
+    dialog = page.locator(".studio-arrival")
     expect(dialog).to_be_visible()
     if exit_method == "skip":
         dialog.get_by_role("button", name="Have a look while it loads").click()
@@ -75,7 +78,7 @@ def test_failed_scenes_still_offer_entry(page, base_url):
     page.route("**/studio-world/World.js", lambda route: route.abort())
     page.route("**/studio-workbench/Workbench.js", lambda route: route.abort())
     page.goto(f"{base_url}/", wait_until="networkidle")
-    dialog = page.get_by_role("dialog")
+    dialog = page.locator(".studio-arrival")
     expect(dialog.get_by_role("button", name="Come on in!", exact=True)).to_be_enabled()
     expect(dialog.locator("#arrival-status")).to_contain_text("plenty to explore")
     dialog.get_by_role("button", name="Come on in!", exact=True).click()
@@ -88,7 +91,7 @@ def test_stalled_scene_does_not_trap_the_visitor(page, base_url):
     pending = []
     page.route("**/studio-world/World.js", lambda route: pending.append(route))
     page.goto(f"{base_url}/", wait_until="domcontentloaded")
-    dialog = page.get_by_role("dialog")
+    dialog = page.locator(".studio-arrival")
     expect(dialog).to_be_visible()
     page.clock.fast_forward(16000)
     expect(dialog.get_by_role("button", name="Come on in!", exact=True)).to_be_enabled()
@@ -118,7 +121,7 @@ def test_invitation_is_accessible_and_keyboard_operable(page, base_url, scheme):
     if scheme == "slate":
         page.add_init_script("document.addEventListener('DOMContentLoaded', () => document.body.dataset.mdColorScheme = 'slate')")
     page.goto(f"{base_url}/", wait_until="networkidle")
-    dialog = page.get_by_role("dialog")
+    dialog = page.locator(".studio-arrival")
     button = dialog.get_by_role("button", name="Come on in!", exact=True)
     expect(button).to_be_enabled()
     assert dialog.evaluate("el => el.matches(':modal')")
@@ -146,7 +149,8 @@ def test_failed_invitation_script_releases_the_page(page, base_url):
 def test_invitation_still_works_when_storage_is_unavailable(page, base_url):
     page.add_init_script("Object.defineProperty(window, 'sessionStorage', {get() {throw new Error('storage unavailable')}})")
     page.goto(f"{base_url}/", wait_until="networkidle")
-    dialog = page.get_by_role("dialog")
+    dialog = page.locator(".studio-arrival")
     dialog.get_by_role("button", name="Come on in!", exact=True).click()
     expect(dialog).not_to_be_visible()
-    expect(page.locator("#brandon-calderon-morales")).to_be_focused()
+    expect(page.locator(".paper-world")).to_have_attribute("aria-modal", "true")
+    expect(page.locator(".paper-world-viewport canvas")).to_be_focused()

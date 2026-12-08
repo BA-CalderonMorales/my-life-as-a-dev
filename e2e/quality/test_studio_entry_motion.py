@@ -19,7 +19,7 @@ def test_entry_opens_paper_then_leaves_a_usable_page(browser, base_url, width, h
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{base_url}/", wait_until="networkidle")
-    dialog = page.get_by_role("dialog")
+    dialog = page.locator(".studio-arrival")
     button = dialog.get_by_role("button", name="Come on in!", exact=True)
     expect(button).to_be_enabled()
     page.evaluate("window.entryBefore = {scroll: scrollY, top: document.querySelector('.paper-world-viewport').getBoundingClientRect().top}")
@@ -43,9 +43,13 @@ def test_entry_opens_paper_then_leaves_a_usable_page(browser, base_url, width, h
     assert page.evaluate("scrollY === entryBefore.scroll")
     page.evaluate("entryTracks.forEach(animation => animation.finish())")
     expect(dialog).not_to_be_visible()
-    expect(page.locator("#brandon-calderon-morales")).to_be_focused()
+    expect(page.locator(".paper-world")).to_have_attribute("aria-modal", "true")
+    expect(page.locator(".paper-world-viewport canvas")).to_be_focused()
     expect(page.locator(".arrival-opening-pages, .arrival-entry-plane")).to_have_count(0)
     assert page.evaluate("!document.documentElement.classList.contains('studio-arrival-entering')")
+    # Exit the immersive story view back to the scrollable page.
+    page.locator("[data-world-immersive]").click()
+    expect(page.locator(".paper-world")).not_to_have_attribute("aria-modal", "true")
     assert page.evaluate("scrollY === entryBefore.scroll")
     assert page.locator(".paper-world-viewport").evaluate("el => getComputedStyle(el).transform") == "none"
     assert page.evaluate("Math.abs(document.querySelector('.paper-world-viewport').getBoundingClientRect().top - entryBefore.top) < 1")
@@ -78,9 +82,10 @@ def test_entry_finishes_in_real_time_and_ignores_repeat_clicks(page, base_url):
     page.get_by_role("button", name="Come on in!", exact=True).click()
     page.locator(".arrival-enter").dispatch_event("click")
     expect(page.locator(".arrival-opening-pages")).to_have_count(1)
-    expect(page.get_by_role("dialog")).not_to_be_visible(timeout=2200)
+    expect(page.locator(".studio-arrival")).not_to_be_visible(timeout=2200)
     expect(page.locator(".arrival-opening-pages, .arrival-entry-plane")).to_have_count(0)
-    expect(page.locator("#brandon-calderon-morales")).to_be_focused()
+    expect(page.locator(".paper-world")).to_have_attribute("aria-modal", "true")
+    expect(page.locator(".paper-world-viewport canvas")).to_be_focused()
     assert page.evaluate("scrollY") == 0
 
 
@@ -88,18 +93,19 @@ def test_failed_entry_module_never_blocks_the_page(page, base_url):
     page.route("**/studio-arrival/Entry.js", lambda route: route.abort())
     page.goto(f"{base_url}/", wait_until="networkidle")
     page.get_by_role("button", name="Come on in!", exact=True).click()
-    expect(page.get_by_role("dialog")).not_to_be_visible()
-    expect(page.locator("#brandon-calderon-morales")).to_be_focused()
+    expect(page.locator(".studio-arrival")).not_to_be_visible()
+    expect(page.locator(".paper-world")).to_have_attribute("aria-modal", "true")
+    expect(page.locator(".paper-world-viewport canvas")).to_be_focused()
 
 
 def test_welcome_can_be_replayed_without_disrupting_deep_links(page, base_url):
     page.add_init_script("sessionStorage.setItem('studio-entered', '1')")
     page.goto(f"{base_url}/?welcome=1", wait_until="networkidle")
-    expect(page.get_by_role("dialog")).to_be_visible()
+    expect(page.locator(".studio-arrival")).to_be_visible()
     page.emulate_media(reduced_motion="reduce")
     page.get_by_role("button", name="Come on in!", exact=True).click()
-    expect(page.get_by_role("dialog")).not_to_be_visible()
+    expect(page.locator(".studio-arrival")).not_to_be_visible()
     expect(page.locator(".arrival-opening-pages")).to_have_count(0)
     page.goto(f"{base_url}/?welcome=1#exhibit-notebook", wait_until="networkidle")
-    expect(page.get_by_role("dialog")).not_to_be_visible()
+    expect(page.locator(".studio-arrival")).not_to_be_visible()
     expect(page.locator('.studio-project-choice[data-project="notebook"]')).to_have_attribute("aria-current", "true")
