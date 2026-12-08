@@ -114,7 +114,11 @@
     }, options);
     motion.addEventListener("change", () => { if (entered && motion.matches) finishEntry(); }, options);
     document.addEventListener("visibilitychange", () => { if (entered && document.hidden) finishEntry(); }, options);
-    try { dialog.showModal(); } catch { releaseArrival(); return; }
+    try {
+      dialog.tabIndex = -1;
+      dialog.showModal();
+      dialog.focus({ preventScroll: true });
+    } catch { releaseArrival(); return; }
     deadline = setTimeout(() => offerEntry(true), 15000);
     document.fonts.ready.then(() => {
       paperReady = true;

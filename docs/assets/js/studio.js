@@ -258,9 +258,9 @@
     studioMotion.addEventListener("change", pauseStudioSort, options);
 
     const inks = {
-      pine: ["#3f6552", "#b4c9ac"],
-      clay: ["#995637", "#ecb38a"],
-      blue: ["#365e7d", "#adcadf"],
+      pine: ["#343d41", "#a8adb0"],
+      clay: ["#b03e24", "#de6145"],
+      blue: ["#4a5a66", "#9faeb8"],
     };
     let currentInk = "pine";
     function paintStudioInk() {
