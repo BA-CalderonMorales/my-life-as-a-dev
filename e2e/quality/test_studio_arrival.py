@@ -131,6 +131,8 @@ def test_invitation_is_accessible_and_keyboard_operable(page, base_url, scheme):
     page.keyboard.press("Tab")
     expect(button).to_be_focused()
     page.keyboard.press("Tab")
+    expect(dialog.locator(".arrival-theme-toggle")).to_be_focused()
+    page.keyboard.press("Tab")
     expect(button).to_be_focused()
     page.keyboard.press("Enter")
     expect(dialog).not_to_be_visible()

@@ -18,6 +18,7 @@
     const bench = root.querySelector(".bench-viewport");
     const enter = dialog.querySelector(".arrival-enter");
     const skip = dialog.querySelector(".arrival-skip");
+    const themeToggle = dialog.querySelector(".arrival-theme-toggle");
     const status = dialog.querySelector("#arrival-status");
     const events = new AbortController();
     const options = { signal: events.signal };
@@ -101,6 +102,23 @@
     dialog.dataset.arrivalState = "loading";
     enter.addEventListener("click", () => enterStudio(true), options);
     skip.addEventListener("click", () => enterStudio(), options);
+    if (themeToggle) {
+      const syncThemeLabel = () => {
+        const dark = document.body.dataset.mdColorScheme === "slate";
+        const label = dark ? "Switch to light mode" : "Switch to dark mode";
+        themeToggle.setAttribute("aria-label", label);
+        themeToggle.title = label;
+      };
+      syncThemeLabel();
+      themeToggle.addEventListener("click", () => {
+        const dark = document.body.dataset.mdColorScheme === "slate";
+        const target = document.getElementById(dark ? "__palette_0" : "__palette_1");
+        if (target) target.click();
+        else document.body.dataset.mdColorScheme = dark ? "default" : "slate";
+        syncThemeLabel();
+      }, options);
+      observer.observe(document.body, { attributes: true, attributeFilter: ["data-md-color-scheme"] });
+    }
     dialog.addEventListener("keydown", (event) => {
       if (event.key !== "Tab") return;
       const buttons = [...dialog.querySelectorAll("button:not(:disabled)")];
@@ -123,6 +141,7 @@
       if (!disposed) { if (entered) finishEntry(); else enterStudio(); }
     }, options);
     motion.addEventListener("change", () => { if (entered && motion.matches) finishEntry(); }, options);
+    window.addEventListener("hashchange", () => { if (entered) finishEntry(); }, options);
     document.addEventListener("visibilitychange", () => { if (entered && document.hidden) finishEntry(); }, options);
     try {
       dialog.tabIndex = -1;

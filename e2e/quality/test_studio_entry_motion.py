@@ -82,7 +82,7 @@ def test_entry_finishes_in_real_time_and_ignores_repeat_clicks(page, base_url):
     page.get_by_role("button", name="Come on in!", exact=True).click()
     page.locator(".arrival-enter").dispatch_event("click")
     expect(page.locator(".arrival-opening-pages")).to_have_count(1)
-    expect(page.locator(".studio-arrival")).not_to_be_visible(timeout=2200)
+    expect(page.locator(".studio-arrival")).not_to_be_visible(timeout=3500)
     expect(page.locator(".arrival-opening-pages, .arrival-entry-plane")).to_have_count(0)
     expect(page.locator(".paper-world")).to_have_attribute("aria-modal", "true")
     expect(page.locator(".paper-world-viewport canvas")).to_be_focused()

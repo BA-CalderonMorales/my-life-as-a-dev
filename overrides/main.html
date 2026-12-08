@@ -8,6 +8,7 @@
 {% block extrahead %}
   {{ super() }}
   {% if page and page.meta and page.meta.studio %}
+    <style>html.studio-arrival-pending{overflow:hidden;scrollbar-gutter:stable}</style>
     <script>
       document.documentElement.classList.add('studio-loading');
       document.documentElement.dataset.studioProject = ['jarvis','agent','algorithm','notebook'].includes(location.hash.slice(9)) ? location.hash.slice(9) : 'jarvis';
