@@ -259,7 +259,7 @@
 
     const inks = {
       pine: ["#343d41", "#a8adb0"],
-      clay: ["#b03e24", "#de6145"],
+      clay: ["#b03e24", "#f08b73"],
       blue: ["#4a5a66", "#9faeb8"],
     };
     let currentInk = "pine";
