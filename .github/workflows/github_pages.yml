@@ -34,8 +34,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to deploy (e.g., 0.4.0). Required for deployment.'
-        required: true
+        description: 'Version to deploy (e.g., 0.6.0). Leave blank to auto-bump patch.'
+        required: false
         type: string
 
 permissions:
@@ -48,11 +48,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-
-  # Build job - runs on push and PR to validate the site builds
-  # On push to main, also auto-deploys the next patch version
   build:
+    name: Build site & resolve version
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -60,7 +60,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install uv
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+        uses: astral-sh/setup-uv@v5
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -70,32 +70,23 @@ jobs:
       - name: Install dependencies
         run: uv pip install --system -r requirements.txt
 
-      - name: Run e2e structure checks
-        if: github.event_name == 'pull_request'
-        run: |
-          uv pip install --system pytest pytest-playwright
-          playwright install chromium
-          python -m pytest e2e/test_structure.py -v
-
       - name: Build site with Zensical
         run: |
-          echo "Building site with Zensical..."
           zensical build --clean --strict
-          echo "Build complete!"
           touch site/.nojekyll
 
-      - name: Run browser quality gate
+      - name: Resolve target version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          playwright install --with-deps chromium
-          python -m pytest tests/ e2e/quality/ e2e/test_structure.py -q
-
-      - name: Get current deployed version
-        id: current
-        run: |
-          git fetch origin gh-pages --depth=1 2>/dev/null || true
-          CURRENT="0.0.0"
-          if git show origin/gh-pages:versions.json > /tmp/versions.json 2>/dev/null; then
-            CURRENT=$(python -c "
+          if [ -n "$INPUT_VERSION" ]; then
+            NEXT="${INPUT_VERSION#v}"
+          else
+            git fetch origin gh-pages --depth=1 2>/dev/null || true
+            CURRENT="0.0.0"
+            if git show origin/gh-pages:versions.json > /tmp/versions.json 2>/dev/null; then
+              CURRENT=$(python -c "
           import json
           try:
               with open('/tmp/versions.json') as f:
@@ -105,71 +96,80 @@ jobs:
                       print(v['version'])
                       exit(0)
               print(data[0]['version'] if data else '0.0.0')
-          except Exception as e:
+          except Exception:
               print('0.0.0')
           ")
+            fi
+            if [ -z "$CURRENT" ] || [ "$CURRENT" = "0.0.0" ]; then
+              NEXT="0.1.0"
+            else
+              IFS='.' read -r major minor patch <<< "$CURRENT"
+              patch=${patch:-0}
+              NEXT="${major}.${minor}.$((patch + 1))"
+            fi
           fi
-          echo "version=${CURRENT}" >> $GITHUB_OUTPUT
-          echo "Current deployed version: ${CURRENT}"
+          echo "version=${NEXT}" >> "$GITHUB_OUTPUT"
+          echo "Resolved target version: ${NEXT}"
 
-      - name: Suggest next version
-        id: suggest
-        run: |
-          CURRENT="${{ steps.current.outputs.version }}"
-          if [ -z "$CURRENT" ] || [ "$CURRENT" = "0.0.0" ]; then
-            NEXT="0.1.0"
-          else
-            IFS='.' read -r major minor patch <<< "$CURRENT"
-            patch=${patch:-0}
-            NEXT="${major}.${minor}.$((patch + 1))"
-          fi
-          echo "version=${NEXT}" >> $GITHUB_OUTPUT
-          echo "Suggested next version: ${NEXT}"
+      - name: Upload built site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: site/
+          include-hidden-files: true
+          retention-days: 7
 
-      - name: Auto-deploy to gh-pages
-        if: github.event_name == 'push'
-        env:
-          NEXT_VERSION: ${{ steps.suggest.outputs.version }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          python scripts/python/versioned_deploy.py deploy \
-            "$NEXT_VERSION" \
-            --alias latest \
-            --push \
-            --no-build
-
-      - name: Build summary (push)
-        if: github.event_name == 'push'
-        env:
-          NEXT_VERSION: ${{ steps.suggest.outputs.version }}
-        run: |
-          echo "## Deployed $NEXT_VERSION" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Auto-deployed version **$NEXT_VERSION** to GitHub Pages." >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- **URL:** https://ba-calderonmorales.github.io/my-life-as-a-dev/" >> $GITHUB_STEP_SUMMARY
-          echo "- **Versioned:** https://ba-calderonmorales.github.io/my-life-as-a-dev/$NEXT_VERSION/" >> $GITHUB_STEP_SUMMARY
-
-      - name: Build summary (PR)
-        if: github.event_name == 'pull_request'
-        run: |
-          echo "## Build Successful" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Site builds correctly. Merge to deploy." >> $GITHUB_STEP_SUMMARY
-
-  # Deploy job - only runs on workflow_dispatch for custom version overrides
-  deploy:
-    if: github.event_name == 'workflow_dispatch'
+  security:
+    name: Security (${{ matrix.scan }})
+    needs: build
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scan:
+          - secrets
+          - dependencies
+          - filesystem
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ matrix.scan == 'secrets' && 0 || 1 }}
+
+      - name: Scan for leaked secrets (Gitleaks)
+        if: matrix.scan == 'secrets'
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install uv
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+        if: matrix.scan == 'dependencies'
+        uses: astral-sh/setup-uv@v5
+
+      - name: Audit Python dependencies (pip-audit)
+        if: matrix.scan == 'dependencies'
+        run: uvx pip-audit -r requirements.txt
+
+      - name: Scan repository & lockfiles (Trivy)
+        if: matrix.scan == 'filesystem'
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+  unit-tests:
+    name: Unit tests
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -179,30 +179,143 @@ jobs:
       - name: Install dependencies
         run: uv pip install --system -r requirements.txt
 
-      - name: Build site
-        run: zensical build --clean --strict
+      - name: Run unit tests
+        run: python -m pytest tests/ -q
 
-      - name: Run browser quality gate
-        run: |
-          playwright install --with-deps chromium
-          python -m pytest tests/ e2e/quality/ e2e/test_structure.py -q
+  browser-gate:
+    name: Browser gate (${{ matrix.suite }})
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: structure-and-console
+            tests: e2e/test_structure.py e2e/quality/test_console.py e2e/quality/test_layout_integrity.py e2e/quality/test_loading_experience.py
+          - suite: arrival-and-motion
+            tests: e2e/quality/test_studio_arrival.py e2e/quality/test_studio_entry_motion.py e2e/quality/test_paper_flight.py
+          - suite: notebook-and-studio
+            tests: e2e/quality/test_notebook.py e2e/quality/test_notebook_experience.py e2e/quality/test_notebook_release.py e2e/quality/test_studio.py
+          - suite: scenes-and-workbench
+            tests: e2e/quality/test_paper_world.py e2e/quality/test_workbench.py e2e/quality/test_family_walk.py e2e/quality/test_responsive_scenes.py
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Configure git
+      - name: Download built site artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: site
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies
+        run: uv pip install --system -r requirements.txt
+
+      - name: Install Playwright Chromium
+        run: playwright install --with-deps chromium
+
+      - name: Run ${{ matrix.suite }} tests
+        run: python -m pytest ${{ matrix.tests }} -q
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: [build, security, unit-tests, browser-gate]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download built site artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: site
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Deploy versioned site to gh-pages
+        env:
+          TARGET_VERSION: ${{ needs.build.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-
-      - name: Deploy version ${{ inputs.version }}
-        run: |
           python scripts/python/versioned_deploy.py deploy \
-            "${{ inputs.version }}" \
+            "$TARGET_VERSION" \
             --alias latest \
             --push \
             --no-build
 
       - name: Deployment summary
+        env:
+          TARGET_VERSION: ${{ needs.build.outputs.version }}
         run: |
-          echo "## Deployed version ${{ inputs.version }}" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- **URL:** https://ba-calderonmorales.github.io/my-life-as-a-dev/" >> $GITHUB_STEP_SUMMARY
-          echo "- **Versioned:** https://ba-calderonmorales.github.io/my-life-as-a-dev/${{ inputs.version }}/" >> $GITHUB_STEP_SUMMARY
+          echo "## Deployed $TARGET_VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **URL:** https://ba-calderonmorales.github.io/my-life-as-a-dev/" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Versioned:** https://ba-calderonmorales.github.io/my-life-as-a-dev/$TARGET_VERSION/" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Publish release & site artifact
+    needs: [build, deploy]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download built site artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: site
+
+      - name: Package site artifact
+        env:
+          TARGET_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          tar -czf "my-life-as-a-dev-v${TARGET_VERSION}.tar.gz" -C site .
+
+      - name: Tag and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          TAG="v${TARGET_VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if ! git rev-parse "$TAG" >/dev/null 2>&1; then
+            git tag -a "$TAG" -m "Release ${TAG}"
+            git push origin "$TAG"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "my-life-as-a-dev-${TAG}.tar.gz" --clobber
+          else
+            gh release create "$TAG" "my-life-as-a-dev-${TAG}.tar.gz" \
+              --title "Release ${TAG}" \
+              --generate-notes
+          fi
+
+      - name: Release summary
+        env:
+          TARGET_VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          echo "## Published Release v${TARGET_VERSION}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Tag:** \`v${TARGET_VERSION}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Artifact:** \`my-life-as-a-dev-v${TARGET_VERSION}.tar.gz\`" >> "$GITHUB_STEP_SUMMARY"
