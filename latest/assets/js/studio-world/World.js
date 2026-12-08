@@ -328,6 +328,22 @@ export class NotebookWorld {
       () => this.requestRender(),
       options,
     );
+    section.querySelector(".paper-world-instructions a")?.addEventListener(
+      "click",
+      () => {
+        if (section.classList.contains("paper-world-immersive"))
+          this.toggleImmersive(false);
+      },
+      options,
+    );
+    window.addEventListener(
+      "studio:enter-immersive",
+      () => {
+        if (!section.classList.contains("paper-world-immersive"))
+          this.toggleImmersive(true);
+      },
+      options,
+    );
     window.addEventListener(
       "studio:world-select",
       (event) => {
@@ -448,7 +464,7 @@ export class NotebookWorld {
   }
   updateTheme() {
     const dark = document.body.dataset.mdColorScheme === "slate";
-    this.renderer.setClearColor(dark ? "#1d2723" : "#f8f5ed", 0);
+    this.renderer.setClearColor(dark ? "#101315" : "#ffffff", 0);
     this.sun.intensity = dark ? 2.1 : 3;
     this.renderer.toneMappingExposure = dark ? 0.95 : 1.18;
     this.requestRender();
@@ -468,10 +484,20 @@ export class NotebookWorld {
   }
   frameSelection() {
     const aspect = this.aspect || 1;
+    const immersive = this.host
+      .closest(".paper-world")
+      ?.classList.contains("paper-world-immersive");
     const place = places.find((item) => item.id === this.selected);
     if (this.compact && place) {
       this.focusTarget.set(place.x, 0.8, place.z + 0.4);
       this.spanTarget = Math.max(10, 9 / aspect);
+    } else if (immersive && !this.compact) {
+      this.focusTarget.set(
+        place ? place.x * 0.28 + 1.4 : 0,
+        0.2,
+        place ? place.z * 0.28 : 0.2,
+      );
+      this.spanTarget = place ? 18.5 : 20.5;
     } else {
       this.focusTarget.set(
         place ? place.x * 0.13 : 0,
@@ -559,7 +585,9 @@ export class NotebookWorld {
     this.renderer.render(this.scene, this.camera);
     for (const { button, place } of this.markers) {
       if (this.compact) continue;
-      const point = new THREE.Vector3(place.x, 3.4, place.z).project(
+      const yOffset =
+        place.id === "agent" ? 4.3 : place.id === "home" ? 4.2 : 3.4;
+      const point = new THREE.Vector3(place.x, yOffset, place.z).project(
         this.camera,
       );
       button.style.left = `${(point.x * 0.5 + 0.5) * this.host.clientWidth}px`;

@@ -1094,9 +1094,9 @@ body:has(.studio-home) .md-footer-meta {
   width: 280px;
   padding: 18px 22px;
   background: var(--paper);
-  border: 1px solid var(--rule-line);
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
   border-radius: 2px 8px 2px 2px;
-  box-shadow: 5px 7px 18px #352d1a17;
+  box-shadow: 0 18px 44px rgba(16, 19, 21, 0.14), 3px 4px 0 color-mix(in srgb, var(--paper) 82%, var(--ink));
   transform: rotate(-1.5deg);
 }
 .paper-world-note-label {
@@ -1269,24 +1269,43 @@ body:has(.studio-home) .md-footer-meta {
 .paper-world:not(.paper-world-ready) [data-world-reset] {
   visibility: hidden;
 }
+html:has(body.paper-world-is-open),
 body.paper-world-is-open {
   overflow: hidden;
 }
 .paper-world.paper-world-immersive {
   position: fixed;
-  inset: 10px;
+  inset: 0;
   z-index: 10001;
   margin: 0;
   background-color: var(--paper);
-  background-image: repeating-linear-gradient(
-    transparent 0 33px,
-    var(--rule-line) 33px 34px
-  );
-  padding: 20px;
-  box-shadow: 0 0 0 20px #21291fe0;
-  border: 1px solid var(--rule-line);
+  background-image:
+    radial-gradient(
+      ellipse at 50% 48%,
+      transparent 38%,
+      rgba(16, 19, 21, 0.08) 100%
+    ),
+    repeating-linear-gradient(
+      transparent 0 33px,
+      var(--rule-line) 33px 34px
+    );
+  padding: 18px 24px 14px;
+  box-shadow: none;
+  border: 0;
   display: flex;
   flex-direction: column;
+}
+[data-md-color-scheme="slate"] .paper-world.paper-world-immersive {
+  background-image:
+    radial-gradient(
+      ellipse at 50% 46%,
+      rgba(201, 194, 180, 0.08) 0%,
+      rgba(8, 10, 11, 0.48) 100%
+    ),
+    repeating-linear-gradient(
+      transparent 0 33px,
+      var(--rule-line) 33px 34px
+    );
 }
 .paper-world-immersive .paper-world-viewport {
   flex: 1;
@@ -1300,8 +1319,14 @@ body.paper-world-is-open {
 .paper-world-immersive .paper-world-instructions {
   flex: none;
 }
+.paper-world-immersive .paper-world-instructions {
+  padding-top: 6px;
+  margin-top: 2px;
+}
 .paper-world-immersive .paper-world-note {
-  bottom: 145px;
+  right: 28px;
+  bottom: 92px;
+  transform: none;
 }
 @media (max-width: 640px) {
   .paper-world-topline {

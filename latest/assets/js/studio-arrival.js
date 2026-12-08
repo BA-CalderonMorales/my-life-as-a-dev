@@ -4,6 +4,7 @@
   let disposeArrival = () => {};
   let activeDialog = null;
   const entryURL = new URL("studio-arrival/Entry.js", document.currentScript.src);
+  const backdropURL = new URL("studio-arrival/Backdrop.js", document.currentScript.src);
 
   function mountArrival() {
     const html = document.documentElement;
@@ -22,23 +23,31 @@
     const options = { signal: events.signal };
     let paperReady = false, entered = false, disposed = false;
     let deadline = 0;
-    let openNotebook = null, cancelEntry = () => {};
+    let openNotebook = null, cancelEntry = () => {}, stopBackdrop = () => {};
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     import(entryURL.href).then((module) => { openNotebook = module.openNotebook; }).catch(() => {});
+    import(backdropURL.href).then((module) => {
+      if (!disposed && !entered) stopBackdrop = module.mountArrivalBackdrop(dialog);
+    }).catch(() => {});
 
     function releaseArrival() {
       disposed = true;
       events.abort();
       observer.disconnect();
       clearTimeout(deadline);
+      stopBackdrop();
       cancelEntry();
       dialog.close();
       html.classList.remove("studio-arrival-pending", "studio-arrival-entering");
     }
 
-    function finishEntry() {
+    function finishEntry(immersive = false) {
       if (disposed) return;
       releaseArrival();
+      if (immersive && !location.hash && world.dataset.worldState === "ready") {
+        window.dispatchEvent(new CustomEvent("studio:enter-immersive"));
+        return;
+      }
       const heading = root.querySelector("h1");
       if (!heading?.isConnected) return;
       heading.tabIndex = -1;
@@ -48,11 +57,12 @@
     function enterStudio(animate = false) {
       if (entered || disposed) return;
       entered = true;
+      stopBackdrop();
       try { sessionStorage.setItem("studio-entered", "1"); } catch {}
-      if (!animate || motion.matches || !openNotebook) { finishEntry(); return; }
+      if (!animate || motion.matches || !openNotebook) { finishEntry(animate); return; }
       try {
-        cancelEntry = openNotebook({ dialog, world, complete: finishEntry });
-      } catch { finishEntry(); }
+        cancelEntry = openNotebook({ dialog, world, complete: () => finishEntry(true) });
+      } catch { finishEntry(true); }
     }
 
     function offerEntry(timedOut = false) {

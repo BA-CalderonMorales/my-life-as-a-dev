@@ -37,7 +37,8 @@ html.studio-arrival-pending .studio-arrival:not([open]) {
   background: color-mix(in srgb, var(--paper, #ffffff) 94%, transparent);
   backdrop-filter: blur(5px);
 }
-.studio-arrival .arrival-card { position: relative; padding: 30px 34px 24px; }
+.studio-arrival .arrival-card { position: relative; z-index: 1; background: var(--arrival-paper); border-radius: inherit; padding: 30px 34px 24px; }
+.arrival-backdrop-canvas { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .arrival-card::after {
   content: ""; position: absolute; right: 0; top: 0; width: 23px; height: 23px;
   background: linear-gradient(225deg, color-mix(in srgb, var(--arrival-ink) 10%, var(--arrival-paper)) 49%, transparent 51%);
