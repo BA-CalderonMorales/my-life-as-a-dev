@@ -109,7 +109,7 @@ export class Workbench {
         childList: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ["aria-current", "aria-pressed", "d"],
+        attributeFilter: ["aria-current", "aria-pressed", "d", "data-ink"],
       },
     );
     this.themeObserver = new MutationObserver(() => {
@@ -386,16 +386,21 @@ export class Workbench {
   }
   paintNotebook() {
     const pad = this.section.querySelector(".studio-sketchpad");
-    const ink =
+    const activeInk =
       this.section.querySelector("[data-ink][aria-pressed='true']")?.dataset
         .ink || "pine";
-    // The physical page stays cream in either theme, so it keeps paper-safe inks.
-    const color =
-      { pine: "#3f6552", clay: "#995637", blue: "#365e7d" }[ink] || "#3f6552";
-    const paths = [...pad.querySelectorAll("path")].map((path) =>
-      path.getAttribute("d"),
-    );
-    const signature = color + paths.join("|");
+    // The physical page stays cream in either theme, so it keeps vivid paper-safe inks.
+    const paperInks = {
+      pine: "#2d6a4f",
+      clay: "#c94a2c",
+      blue: "#2364aa",
+    };
+    const strokes = [...pad.querySelectorAll("path")].map((path) => ({
+      d: path.getAttribute("d") || "",
+      ink: path.dataset.ink || activeInk,
+    }));
+    const signature =
+      activeInk + "|" + strokes.map((s) => `${s.ink}:${s.d}`).join("|");
     if (signature === this.textureSignature) return;
     this.textureSignature = signature;
     const { sketchCanvas, sketchTexture } = this.objects.get("notebook"),
@@ -410,14 +415,16 @@ export class Workbench {
       ctx.lineTo(980, y);
       ctx.stroke();
     }
-    if (paths.length) {
+    if (strokes.length) {
       ctx.save();
       ctx.scale(2, 4);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2.4;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      paths.forEach((path) => ctx.stroke(new Path2D(path)));
+      strokes.forEach(({ d, ink }) => {
+        ctx.strokeStyle = paperInks[ink] || paperInks.pine;
+        ctx.stroke(new Path2D(d));
+      });
       ctx.restore();
     } else {
       ctx.fillStyle = "#7b806d";
@@ -651,15 +658,21 @@ export class Workbench {
     if (!point || pad.querySelectorAll("path").length >= 64) return false;
     pad.querySelector("text")?.remove();
     this.strokeCount = 0;
+    const ink =
+      this.section.querySelector("[data-ink][aria-pressed='true']")?.dataset
+        .ink || "pine";
     this.stroke = document.createElementNS(
       "http://www.w3.org/2000/svg",
       "path",
     );
+    this.stroke.dataset.ink = ink;
     this.stroke.setAttribute(
       "d",
       `M${point[0].toFixed(1)} ${point[1].toFixed(1)}`,
     );
     pad.appendChild(this.stroke);
+    this.paintNotebook();
+    this.requestRender();
     this.section.querySelector(".studio-mark-status").textContent =
       "A little of you, on the page. This sketch isn’t saved or shared.";
     return true;
@@ -673,6 +686,8 @@ export class Workbench {
       "d",
       `${this.stroke.getAttribute("d")} L${point[0].toFixed(1)} ${point[1].toFixed(1)}`,
     );
+    this.paintNotebook();
+    this.requestRender();
   }
   updateTheme() {
     const dark = document.body.dataset.mdColorScheme === "slate";
