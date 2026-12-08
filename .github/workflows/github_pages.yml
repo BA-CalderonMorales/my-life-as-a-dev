@@ -124,7 +124,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         scan:
           - secrets
@@ -152,7 +152,7 @@ jobs:
 
       - name: Scan repository & lockfiles (Trivy)
         if: matrix.scan == 'filesystem'
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -184,10 +184,10 @@ jobs:
 
   browser-gate:
     name: Browser gate (${{ matrix.suite }})
-    needs: build
+    needs: [build, security, unit-tests]
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - suite: structure-and-console
