@@ -3,9 +3,10 @@ from playwright.sync_api import expect
 
 def test_theme_controls_initialize_and_switch(page, base_url):
     page.goto(f'{base_url}/index.html', wait_until='networkidle')
-    page.get_by_title('Switch to dark mode', exact=True).click(timeout=5000)
+    header = page.locator('.md-header')
+    header.get_by_title('Switch to dark mode', exact=True).click(timeout=5000)
     expect(page.locator('body')).to_have_attribute('data-md-color-scheme', 'slate')
-    page.get_by_title('Switch to light mode', exact=True).click(timeout=5000)
+    header.get_by_title('Switch to light mode', exact=True).click(timeout=5000)
     expect(page.locator('body')).to_have_attribute('data-md-color-scheme', 'default')
 
 def test_scratchpad_is_bounded_and_clearable(page, base_url):
