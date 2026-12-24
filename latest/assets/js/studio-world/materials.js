@@ -1,11 +1,17 @@
 import * as THREE from "../../vendor/three/three.module.min.js";
 
 export class PaperMaterials {
-  constructor() {
+  constructor({ compact = false } = {}) {
     this.owned = new Set();
     this.cache = new Map();
+    this.compact = compact;
   }
   material(color, options = {}) {
+    const canCache = !options.map && !options.emissive && !options.transparent;
+    const key = canCache
+      ? `${color}|${options.roughness ?? 0.92}|${options.metalness ?? 0}|${options.side ?? THREE.FrontSide}`
+      : null;
+    if (key && this.cache.has(key)) return this.cache.get(key);
     const material = new THREE.MeshStandardMaterial({
       color,
       roughness: 0.92,
@@ -13,6 +19,7 @@ export class PaperMaterials {
       ...options,
     });
     this.owned.add(material);
+    if (key) this.cache.set(key, material);
     return material;
   }
   inkTexture(draw, width = 1024, height = 512) {
@@ -23,28 +30,31 @@ export class PaperMaterials {
     draw(context, width, height);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 16;
+    texture.anisotropy = this.compact ? 4 : 12;
     texture.minFilter = THREE.LinearMipmapLinearFilter;
     this.owned.add(texture);
     return texture;
   }
   label(text, color = "#1f282e", size = 1, { pill = null } = {}) {
-    const height = 256;
-    const fontSize = 172;
+    const scale = this.compact ? 0.5 : 1;
+    const height = Math.round(256 * scale);
+    const fontSize = Math.round(172 * scale);
     const font = `700 ${fontSize}px "JetBrains Mono", monospace`;
     const probe = document.createElement("canvas").getContext("2d");
     probe.font = font;
     const textWidth = Math.ceil(probe.measureText(text).width);
-    const padX = pill ? 120 : 72;
-    const width = Math.max(512, Math.ceil((textWidth + padX * 2) / 64) * 64);
+    const padX = Math.round((pill ? 120 : 72) * scale);
+    const width = Math.max(Math.round(512 * scale), Math.ceil((textWidth + padX * 2) / 64) * 64);
 
     const texture = this.inkTexture(
       (ctx, w, h) => {
         if (pill) {
-          const r = 44;
+          const r = Math.round(44 * scale);
+          const insetX = Math.round(12 * scale);
+          const insetY = Math.round(18 * scale);
           ctx.fillStyle = pill;
           ctx.beginPath();
-          ctx.roundRect(12, 18, w - 24, h - 36, r);
+          ctx.roundRect(insetX, insetY, w - insetX * 2, h - insetY * 2, r);
           ctx.fill();
         }
         ctx.font = font;
@@ -52,7 +62,7 @@ export class PaperMaterials {
         ctx.textBaseline = "middle";
         if (!pill) {
           ctx.lineJoin = "round";
-          ctx.lineWidth = 10;
+          ctx.lineWidth = Math.max(4, Math.round(10 * scale));
           ctx.strokeStyle = "rgba(242, 236, 222, 0.92)";
           ctx.strokeText(text, w / 2, h / 2);
         }
@@ -80,5 +90,6 @@ export class PaperMaterials {
   dispose() {
     this.owned.forEach((resource) => resource.dispose());
     this.owned.clear();
+    this.cache.clear();
   }
 }

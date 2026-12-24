@@ -10,9 +10,9 @@ export class NotebookWorld {
     this.host = host;
     this.assetBase = assetBase;
     this.abort = new AbortController();
-    this.materials = new PaperMaterials();
     this.motion = matchMedia("(prefers-reduced-motion: reduce)");
     this.compact = matchMedia("(max-width:1100px), (pointer:coarse)").matches;
+    this.materials = new PaperMaterials({ compact: this.compact });
     this.viewSpan = 26;
     this.spanTarget = 26;
     this.preparing = true;
@@ -522,7 +522,7 @@ export class NotebookWorld {
     const width = this.host.clientWidth,
       height = this.host.clientHeight -
         (this.compact ? this.markerDock.offsetHeight : 0);
-    if (!width || !height) return;
+    if (width <= 0 || height <= 0) return;
     this.aspect = width / height;
     this.renderer.setSize(width, height, false);
     this.frameSelection();
@@ -545,6 +545,9 @@ export class NotebookWorld {
         place ? place.z * 0.28 : 0.2,
       );
       this.spanTarget = place ? 18.5 : 20.5;
+    } else if (immersive && this.compact) {
+      this.focusTarget.set(0, 0.2, 0.2);
+      this.spanTarget = Math.max(22, 34 / aspect);
     } else {
       this.focusTarget.set(
         place ? place.x * 0.13 : 0,

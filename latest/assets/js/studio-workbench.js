@@ -8,9 +8,12 @@
   let host = null,
     instance = null,
     observer = null,
+    deferTimer = 0,
     generation = 0;
   function releaseWorkbench() {
     generation++;
+    clearTimeout(deferTimer);
+    deferTimer = 0;
     observer?.disconnect();
     instance?.destroy();
     instance = null;
@@ -47,7 +50,9 @@
     host = target;
     const token = generation;
     if (document.documentElement.classList.contains("studio-arrival-pending")) {
-      openWorkbench(target, token);
+      deferTimer = window.setTimeout(() => {
+        if (token === generation && target.isConnected) openWorkbench(target, token);
+      }, 40);
       return;
     }
     observer = new IntersectionObserver(
