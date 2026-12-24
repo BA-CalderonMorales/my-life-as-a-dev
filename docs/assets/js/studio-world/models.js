@@ -18,16 +18,37 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     gears = [],
     skyline = [];
 
-  function mesh(geometry, material, parent = group, x = 0, y = 0, z = 0) {
+  const geometries = new Map();
+  function shared(key, create) {
+    if (!geometries.has(key)) geometries.set(key, create());
+    return geometries.get(key);
+  }
+  function mesh(
+    geometry,
+    material,
+    parent = group,
+    x = 0,
+    y = 0,
+    z = 0,
+    shadow = true,
+  ) {
     const object = new THREE.Mesh(geometry, material);
     object.position.set(x, y, z);
-    object.castShadow = true;
-    object.receiveShadow = true;
+    object.castShadow = shadow;
+    object.receiveShadow = shadow;
     parent.add(object);
     return object;
   }
-  function box(w, h, d, material, parent, x, y, z) {
-    return mesh(new THREE.BoxGeometry(w, h, d), material, parent, x, y, z);
+  function box(w, h, d, material, parent, x, y, z, shadow = true) {
+    return mesh(
+      shared(`b:${w}:${h}:${d}`, () => new THREE.BoxGeometry(w, h, d)),
+      material,
+      parent,
+      x,
+      y,
+      z,
+      shadow,
+    );
   }
   function cylinder(
     top,
@@ -39,19 +60,24 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     y,
     z,
     sides = 24,
+    shadow = true,
   ) {
     return mesh(
-      new THREE.CylinderGeometry(top, bottom, height, sides),
+      shared(
+        `c:${top}:${bottom}:${height}:${sides}`,
+        () => new THREE.CylinderGeometry(top, bottom, height, sides),
+      ),
       material,
       parent,
       x,
       y,
       z,
+      shadow,
     );
   }
   function sphere(radius, material, parent, x, y, z) {
     return mesh(
-      new THREE.SphereGeometry(radius, 12, 8),
+      shared(`s:${radius}`, () => new THREE.SphereGeometry(radius, 12, 8)),
       material,
       parent,
       x,
@@ -78,11 +104,30 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     parent.add(path);
     return path;
   }
+  // Reusable 64x64 paper grain tile avoids thousands of per-pixel fillRect calls.
+  const grainTile = document.createElement("canvas");
+  grainTile.width = 64;
+  grainTile.height = 64;
+  const grainCtx = grainTile.getContext("2d");
+  if (grainCtx) {
+    const img = grainCtx.createImageData(64, 64);
+    for (let i = 0; i < 4096; i++) {
+      const idx = i * 4;
+      img.data[idx] = 70;
+      img.data[idx + 1] = 50;
+      img.data[idx + 2] = 20;
+      img.data[idx + 3] = ((i * 2654435761) >>> 29) < 2 ? (i % 4) * 2 : 0;
+    }
+    grainCtx.putImageData(img, 0, 0);
+  }
+  const pageTexW = materials.compact ? 512 : 768;
+  const pageTexH = materials.compact ? 682 : 1024;
   // Each leaf has its own inner margin. The gap exposes the binding below.
   const pageWidth = 15.1;
   const pageGap = 0.22;
-  const coverBoard = box(31, 0.28, 21, materials.material("#29343b"), group, 0, -0.38, 0);
-  const coverSpine = box(0.24, 0.06, 20.5, materials.material("#1b2328"), group, 0, -0.05, 0);
+  const coverBoard = box(31, 0.28, 21, materials.material("#29343b"), group, 0, -0.38, 0, false);
+  coverBoard.receiveShadow = true;
+  const coverSpine = box(0.24, 0.06, 20.5, materials.material("#1b2328"), group, 0, -0.05, 0, false);
   for (const side of [-1, 1]) {
     const centerX = (side * (pageWidth + pageGap)) / 2;
     for (let layer = 0; layer < 5; layer++) {
@@ -95,6 +140,7 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
         centerX + side * (layer % 2) * 0.025,
         -0.19 + layer * 0.055,
         0,
+        false,
       );
     }
     const texture = materials.inkTexture(
@@ -103,28 +149,31 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
         ctx.fillRect(0, 0, width, height);
         ctx.strokeStyle = "#aab9b840";
         ctx.lineWidth = 1.3;
-        for (let y = 24; y < height; y += 24) {
-          ctx.beginPath();
+        const stepY = Math.max(16, Math.round(height / 42.6));
+        ctx.beginPath();
+        for (let y = stepY; y < height; y += stepY) {
           ctx.moveTo(0, y);
           ctx.lineTo(width, y);
-          ctx.stroke();
         }
+        ctx.stroke();
         ctx.strokeStyle = "#c0816b88";
         ctx.lineWidth = 1.5;
-        const margin = side < 0 ? width - 60 : 60;
+        const inset = Math.round(width * 0.078);
+        const margin = side < 0 ? width - inset : inset;
+        ctx.beginPath();
         for (const x of [margin, margin + side * 8]) {
-          ctx.beginPath();
           ctx.moveTo(x, 0);
           ctx.lineTo(x, height);
-          ctx.stroke();
         }
-        for (let i = 0; i < 5000; i++) {
-          ctx.fillStyle = `rgba(70,50,20,${(i % 4) * 0.005})`;
-          ctx.fillRect((i * 7919) % width, (i * 3557) % height, 1, 1);
+        ctx.stroke();
+        const pattern = ctx.createPattern(grainTile, "repeat");
+        if (pattern) {
+          ctx.fillStyle = pattern;
+          ctx.fillRect(0, 0, width, height);
         }
       },
-      768,
-      1024,
+      pageTexW,
+      pageTexH,
     );
     const leaf = box(
       pageWidth,
@@ -135,7 +184,9 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
       centerX,
       0.1,
       0,
+      false,
     );
+    leaf.receiveShadow = true;
     leaf.name = side < 0 ? "notebook-left-leaf" : "notebook-right-leaf";
   }
   const ground = new THREE.Mesh(
@@ -149,7 +200,7 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
   // Rings arch across the center seam and enter a hole on each leaf.
   for (const z of [-7, 0, 7]) {
     const ring = mesh(
-      new THREE.TorusGeometry(0.56, 0.055, 10, 48),
+      shared("ring", () => new THREE.TorusGeometry(0.56, 0.055, 10, 32)),
       brass,
       group,
       0,
@@ -158,14 +209,15 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     );
     ring.name = "notebook-center-ring";
     for (const x of [-0.56, 0.56]) {
-      cylinder(0.115, 0.115, 0.008, dark, group, x, 0.127, z, 24);
+      cylinder(0.115, 0.115, 0.008, dark, group, x, 0.127, z, 18, false);
       const rim = mesh(
-        new THREE.TorusGeometry(0.12, 0.012, 5, 24),
+        shared("rim", () => new THREE.TorusGeometry(0.12, 0.012, 5, 18)),
         edge,
         group,
         x,
         0.134,
         z,
+        false,
       );
       rim.rotation.x = Math.PI / 2;
     }
@@ -199,7 +251,7 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     cylinder(0.08, 0.13, 0.8, clay, treeGroup, 0, 0.4, 0, 6);
     for (let i = 0; i < 3; i++)
       mesh(
-        new THREE.ConeGeometry(0.75 - i * 0.17, 0.95, 5),
+        shared(`cone:${i}`, () => new THREE.ConeGeometry(0.75 - i * 0.17, 0.95, 5)),
         i % 2 ? pine : mint,
         treeGroup,
         0,
@@ -252,31 +304,38 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     ribbonGeometry,
     materials.material("#a8bbb1", { side: THREE.DoubleSide }),
     group,
+    0,
+    0,
+    0,
+    false,
   );
   for (let i = 0; i < 7; i++)
-    box(0.15, 0.08, 1.2, edge, group, 2.25 + i * 0.19, 0.25, 0.15);
+    box(0.15, 0.08, 1.2, edge, group, 2.25 + i * 0.19, 0.25, 0.15, false);
 
   function station(place) {
     const root = new THREE.Group();
     root.position.set(place.x, 0.16, place.z);
     group.add(root);
-    cylinder(2.6, 2.8, 0.13, paper, root, 0, 0.08, 0, 48);
+    const pad = cylinder(2.6, 2.8, 0.13, paper, root, 0, 0.08, 0, 36, false);
+    pad.receiveShadow = true;
     const border = mesh(
-      new THREE.TorusGeometry(2.6, 0.025, 5, 64),
+      shared("station-border", () => new THREE.TorusGeometry(2.6, 0.025, 5, 48)),
       materials.material(place.color),
       root,
       0,
       0.17,
       0,
+      false,
     );
     border.rotation.x = Math.PI / 2;
     const hit = mesh(
-      new THREE.CylinderGeometry(2.6, 2.6, 4, 12),
+      shared("station-hit", () => new THREE.CylinderGeometry(2.6, 2.6, 4, 12)),
       new THREE.MeshBasicMaterial({ visible: false }),
       root,
       0,
       1.5,
       0,
+      false,
     );
     materials.owned.add(hit.material);
     hit.userData.project = place.id;
@@ -333,6 +392,7 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
         -0.82 + col * 0.18,
         0.57,
         0.39 + row * 0.16,
+        false,
       );
   const antenna = line(
     [
@@ -539,6 +599,7 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     0,
     0.8,
     0,
+    false,
   );
   materials.owned.add(homeHit.material);
   homeHit.userData.project = home.id;
@@ -595,6 +656,7 @@ export function buildPaperWorld(materials, assetBase, invalidate) {
     0,
     0.16,
     4.8,
+    false,
   );
   planeShadow.rotation.x = -Math.PI / 2;
   materials.owned.add(planeShadow.material);

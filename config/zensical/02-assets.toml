@@ -1,15 +1,14 @@
 # ==============================================================================
 # CUSTOM ASSETS
 # ==============================================================================
-# One stylesheet: the notebook paper and the handwritten voice.
-# One script: the doodles that draw themselves in the margins.
+# Layered styles and progressive-enhancement scripts for the studio notebook
+# and Zensical architecture documentation.
 # ==============================================================================
 
 [project]
 extra_css = [
     "assets/css/fonts.css",
     "assets/css/theme.css",
-    "assets/css/notebook-experience.css",
     "assets/css/studio.css",
     "assets/css/workbench.css",
     "assets/css/studio-arrival.css",
@@ -17,7 +16,6 @@ extra_css = [
 ]
 extra_javascript = [
     "assets/js/studio-arrival.js",
-    "assets/js/doodles.js",
     "assets/js/paper-flight.js",
     "assets/js/studio.js",
     "assets/js/studio-world.js",

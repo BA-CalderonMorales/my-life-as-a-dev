@@ -132,6 +132,11 @@ export function openNotebook({ dialog, world, complete }) {
 
     const coverCurve = "cubic-bezier(.4, .06, .2, 1)";
     const shiftX = innerWidth * 0.5 - cardRect.left;
+    const fitWidth = (innerWidth - 28) / Math.max(1, cardRect.width * 2);
+    const fitHeight = (innerHeight - 64) / Math.max(1, cardRect.height);
+    const openScale = Math.min(1, fitWidth, fitHeight);
+    const midScale = openScale < 0.95 ? Math.min(1.04, openScale * 1.14) : 1.18;
+    const endScale = openScale < 0.95 ? Math.min(1.08, openScale * 1.18) : 1.22;
 
     // 1. Two-sided hardcover swings open cleanly from z = +3px on the shared left spine to -179.5deg (can never clip through the paper).
     play(coverLeaf, [
@@ -155,14 +160,14 @@ export function openNotebook({ dialog, world, complete }) {
       { opacity: 1, offset: 1 },
     ], { delay: 260, duration: 1120, easing: "linear" });
 
-    // 4. Unified open book centers its spine, holds briefly upright so you can take it in, then tilts & turns right (+34deg) onto the desk.
+    // 4. Unified open book centers its spine, scales to fit small viewports, holds upright briefly, then tilts & turns right (+34deg) onto the desk.
     //    Keep opacity = 1 on spread so preserve-3d is never flattened.
     play(spread, [
       { transform: "translate3d(0px, 0px, 0px) rotateX(0deg) rotateZ(0deg) scale(1)", offset: 0, easing: coverCurve },
-      { transform: `translate3d(${shiftX}px, 0px, 0px) rotateX(0deg) rotateZ(0deg) scale(1)`, offset: 0.46, easing: "linear" },
-      { transform: `translate3d(${shiftX}px, 0px, 0px) rotateX(0deg) rotateZ(0deg) scale(1)`, offset: 0.58, easing: "cubic-bezier(.38, .02, .22, 1)" },
-      { transform: `translate3d(${shiftX}px, 26px, -22px) rotateX(48deg) rotateZ(33deg) scale(1.18)`, offset: 0.90, easing: "ease-out" },
-      { transform: `translate3d(${shiftX}px, 30px, -30px) rotateX(50deg) rotateZ(34deg) scale(1.22)`, offset: 1 },
+      { transform: `translate3d(${shiftX}px, 0px, 0px) rotateX(0deg) rotateZ(0deg) scale(${openScale})`, offset: 0.46, easing: "linear" },
+      { transform: `translate3d(${shiftX}px, 0px, 0px) rotateX(0deg) rotateZ(0deg) scale(${openScale})`, offset: 0.58, easing: "cubic-bezier(.38, .02, .22, 1)" },
+      { transform: `translate3d(${shiftX}px, 24px, -22px) rotateX(48deg) rotateZ(33deg) scale(${midScale})`, offset: 0.90, easing: "ease-out" },
+      { transform: `translate3d(${shiftX}px, 28px, -30px) rotateX(50deg) rotateZ(34deg) scale(${endScale})`, offset: 1 },
     ], { delay: 260, duration: 2100, easing: "linear" });
 
     // 5. Backdrop clears while the open book tilts toward the desk; stage cross-dissolves at the end onto the live 3D notebook.

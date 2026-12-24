@@ -34,10 +34,12 @@ export function mountArrivalBackdrop(dialog) {
     };
   }
 
+  const compact = matchMedia("(max-width: 1100px), (pointer: coarse)").matches;
+  const maxWake = compact ? 70 : 180;
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = compact ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     canvas.style.width = `${width}px`;
@@ -48,7 +50,9 @@ export function mountArrivalBackdrop(dialog) {
   resize();
 
   // Gentle ambient paper-dust motes drifting in a calm breeze.
-  const moteCount = Math.min(42, Math.max(20, Math.round((width * height) / 36000)));
+  const moteCount = compact
+    ? Math.min(18, Math.max(10, Math.round((width * height) / 48000)))
+    : Math.min(42, Math.max(20, Math.round((width * height) / 36000)));
   const motes = Array.from({ length: moteCount }, (_, i) => ({
     x: Math.random() * width,
     y: Math.random() * height,
@@ -93,7 +97,9 @@ export function mountArrivalBackdrop(dialog) {
     };
   }
 
-  const planes = [spawnPlane(0, true), spawnPlane(1, true), spawnPlane(2, true)];
+  const planes = compact
+    ? [spawnPlane(0, true), spawnPlane(1, true)]
+    : [spawnPlane(0, true), spawnPlane(1, true), spawnPlane(2, true)];
 
   function windAt(x, y, t) {
     const wx = Math.cos(y * 0.004 + t * 0.25) * 8 + 9;
@@ -294,7 +300,7 @@ export function mountArrivalBackdrop(dialog) {
       p.y += p.vy * dt;
 
       p.emitTimer += dt;
-      if (p.emitTimer >= 0.085 && wake.length < 180) {
+      if (p.emitTimer >= (compact ? 0.14 : 0.085) && wake.length < maxWake) {
         p.emitTimer = 0;
         const angle = Math.atan2(p.vy, p.vx);
         wake.push({

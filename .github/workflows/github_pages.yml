@@ -134,7 +134,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          fetch-depth: ${{ matrix.scan == 'secrets' && 0 || 1 }}
+          fetch-depth: 0
 
       - name: Scan for leaked secrets (Gitleaks)
         if: matrix.scan == 'secrets'
@@ -191,7 +191,7 @@ jobs:
       matrix:
         include:
           - suite: structure-and-console
-            tests: e2e/test_structure.py e2e/quality/test_console.py e2e/quality/test_layout_integrity.py e2e/quality/test_loading_experience.py
+            tests: e2e/test_structure.py e2e/pages/test_architecture.py e2e/quality/test_console.py e2e/quality/test_layout_integrity.py e2e/quality/test_loading_experience.py
           - suite: arrival-and-motion
             tests: e2e/quality/test_studio_arrival.py e2e/quality/test_studio_entry_motion.py e2e/quality/test_paper_flight.py
           - suite: notebook-and-studio
@@ -232,15 +232,10 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+          key: playwright-chromium-v2-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
 
       - name: Install Playwright Chromium
-        run: |
-          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
-            playwright install --with-deps chromium
-          else
-            playwright install-deps chromium
-          fi
+        run: playwright install --with-deps chromium
 
       - name: Run ${{ matrix.suite }} tests
         run: python -m pytest ${{ matrix.tests }} -q

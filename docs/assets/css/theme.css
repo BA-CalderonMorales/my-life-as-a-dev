@@ -88,7 +88,7 @@ body {
     }
 }
 
-/* ---- Paper grain ---- */
+/* ---- Paper grain (desktop fine-pointer only; avoids full-screen SVG filter cost on mobile) ---- */
 body::after {
     content: "";
     position: fixed;
@@ -98,6 +98,12 @@ body::after {
     opacity: var(--grain-opacity);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 240px 240px;
+}
+
+@media (max-width: 1100px), (pointer: coarse) {
+    body::after {
+        display: none;
+    }
 }
 
 /* ---- Typed column ---- */
@@ -657,6 +663,148 @@ article.md-typeset li {
 /* The margin line runs under everything; keep chrome transparent to it. */
 .md-container {
     background: transparent;
+}
+
+/* ---- Native Zensical documentation pages (outside the studio notebook & 404) ---- */
+body:not(:has(.studio-home)):not(:has(#page-not-found)) {
+    background-image: none;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found))::after {
+    display: none;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-content__inner {
+    max-width: none;
+    margin-inline: 0.8rem;
+    padding-top: 1.2rem;
+    padding-bottom: 2.4rem;
+    padding-inline: 0;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-typeset {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.65;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-typeset :is(h1, h2, h3, p, ul, ol, li) {
+    line-height: 1.65;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-typeset h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    margin: 0 0 1rem;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-typeset h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.35rem;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    margin: 1.8rem 0 0.65rem;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-typeset h3 {
+    font-size: 1.05rem;
+    margin: 1.4rem 0 0.5rem;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-typeset :is(p, ul, ol) {
+    margin: 0 0 1rem;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) article.md-typeset ul,
+body:not(:has(.studio-home)):not(:has(#page-not-found)) article.md-typeset ul > li {
+    margin-left: 0.625em;
+    list-style-position: outside;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-nav,
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-header__title {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-nav__link--active,
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-nav__link--active:hover {
+    color: var(--ink) !important;
+    font-weight: 600;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-nav__item .md-nav__link--active {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    border-radius: 4px;
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-footer__direction {
+    opacity: 1;
+    color: var(--faded);
+}
+
+body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-footer__title {
+    color: var(--ink);
+}
+
+@media (max-width: 640px) {
+    body:not(:has(.studio-home)):not(:has(#page-not-found)) .md-typeset pre > code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+}
+
+.arch-diagram {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    margin: 1rem 0 1.4rem;
+    padding: 14px;
+    background: color-mix(in srgb, var(--ink) 3%, var(--paper));
+    border: 1px solid var(--rule-line);
+    border-radius: 6px;
+    box-sizing: border-box;
+}
+
+.arch-diagram .arch-box {
+    fill: var(--paper);
+    stroke: color-mix(in srgb, var(--ink) 30%, transparent);
+    stroke-width: 1.25;
+}
+
+.arch-diagram .arch-box--accent {
+    fill: color-mix(in srgb, var(--ink) 7%, var(--paper));
+    stroke: var(--ink);
+    stroke-width: 1.5;
+}
+
+.arch-diagram .arch-line {
+    fill: none;
+    stroke: color-mix(in srgb, var(--ink) 45%, transparent);
+    stroke-width: 1.5;
+}
+
+.arch-diagram .arch-label {
+    fill: var(--ink);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
+
+.arch-diagram .arch-sub {
+    fill: var(--faded);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 10px;
+    text-anchor: middle;
+    dominant-baseline: central;
 }
 
 /* A one-page site has nothing to search. */

@@ -11,8 +11,9 @@ export class Workbench {
     this.section = host.closest(".studio-projects");
     this.root = host.closest(".studio-home");
     this.abort = new AbortController();
-    this.materials = new PaperMaterials();
     this.motion = matchMedia("(prefers-reduced-motion: reduce)");
+    this.compact = matchMedia("(max-width:1100px), (pointer:coarse)").matches;
+    this.materials = new PaperMaterials({ compact: this.compact });
     this.preparing = true;
     this.frame = 0;
     this.last = 0;
