@@ -66,4 +66,4 @@ make e2e
 
 1. **Strict builds**: CI builds with `zensical build --clean --strict` so missing navigation entries or broken internal references fail fast.
 2. **Security gates**: Secret scanning and dependency/filesystem checks gate browser jobs before deployment.
-3. **Versioned static publishing**: `scripts/python/versioned_deploy.py` publishes immutable versioned snapshots alongside a `latest` alias on the `gh-pages` branch, pruning older snapshots automatically to keep the deployment branch lean.
+3. **Versioned static publishing**: `scripts/python/versioned_deploy.py` publishes versioned snapshots alongside a `latest` alias on the `gh-pages` branch (re-deploying the same version replaces its contents) and prunes older snapshots automatically to keep the deployment branch lean.

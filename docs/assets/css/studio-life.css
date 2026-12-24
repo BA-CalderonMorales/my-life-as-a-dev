@@ -38,16 +38,16 @@
   border: 1px solid var(--rule-line);
   border-radius: 3px 10px 3px 3px;
 }
+.studio-home .life-chapter { margin-bottom: 24px; }
 :is(.studio-loading, .studio-ready) .life-story, .life-ready .life-story { display: grid; grid-template-columns: minmax(0, 1fr); }
-:is(.studio-loading, .studio-ready) .life-chapter, .life-ready .life-chapter { grid-area: 1/1; min-height: 126px; visibility: hidden; }
+:is(.studio-loading, .studio-ready) .life-chapter, .life-ready .life-chapter { grid-area: 1/1; min-height: 126px; margin-bottom: 0; visibility: hidden; }
 :is(.studio-loading, .studio-ready) .life-chapter.is-current, .life-ready .life-chapter.is-current { visibility: visible; }
 :is(.studio-loading, .studio-ready) .life-journey:not(.life-ready):not(.life-fallback) .life-story:has(.life-chapter:target) .life-chapter { visibility: hidden; }
 :is(.studio-loading, .studio-ready) .life-journey:not(.life-ready):not(.life-fallback) .life-story:has(.life-chapter:target) .life-chapter:target { visibility: visible; }
 .life-fallback .life-story { display: block; padding: 0; background: transparent; border: 0; }
-.life-fallback .life-chapter { visibility: visible; margin-bottom: 24px; }
+.studio-home .life-fallback .life-chapter { visibility: visible; margin-bottom: 24px; }
 .life-fallback .life-controls { display: none; }
 .studio-home .life-fallback .life-story-footer { display: none; }
-.studio-home .life-chapter { margin-bottom: 0; }
 .studio-home .life-chapter > span { color: var(--studio-clay); font: 10px/1.6 "JetBrains Mono", monospace; letter-spacing: .06em; }
 .studio-home .life-chapter h3 { font: 26px/1.28 Georgia, serif; margin: 8px 0 10px; color: var(--ink); }
 .studio-home .life-chapter p { max-width: 660px; margin: 0; font-size: 13px; line-height: 1.85; }
